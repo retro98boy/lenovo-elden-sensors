@@ -1,0 +1,138 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import { Button, VerticalBox, HorizontalBox, ScrollView } from "std-widgets.slint";
+
+export struct SensorCardData {
+    title: string,
+    hint: string,
+    value: string,
+    meta: string,
+}
+
+component SensorCard inherits Rectangle {
+    in property <SensorCardData> item;
+
+    background: #ffffff;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: #e2e8f0;
+    min-height: 128px;
+
+    VerticalBox {
+        padding: 14px;
+        spacing: 6px;
+
+        Text {
+            text: root.item.title;
+            font-size: 19px;
+            font-weight: 700;
+            color: #123450;
+        }
+        Text {
+            text: root.item.value;
+            font-size: 16px;
+            font-weight: 600;
+            color: #0f172a;
+            wrap: word-wrap;
+        }
+        Text {
+            text: root.item.meta;
+            font-size: 13px;
+            color: #475569;
+        }
+        Text {
+            text: root.item.hint;
+            font-size: 13px;
+            color: #64748b;
+            wrap: word-wrap;
+        }
+    }
+}
+
+export component AppWindow inherits Window {
+    title: "Lenovo Elden Sensor Test";
+    preferred-width: 920px;
+    preferred-height: 960px;
+    background: #eef2f6;
+
+    in-out property <bool> zh: false;
+    in-out property <bool> running: false;
+    in-out property <string> status-text: "Press Start. Report counts do not mean a test passed.";
+    in-out property <[SensorCardData]> sensors: [];
+
+    callback toggle-collect();
+    callback rearm-sig-motion();
+    callback save-results();
+    callback quit-app();
+    callback language-changed(bool);
+
+    VerticalBox {
+        padding: 14px;
+        spacing: 10px;
+
+        HorizontalBox {
+            spacing: 10px;
+            Button {
+                text: root.running
+                    ? (root.zh ? "停止" : "Stop")
+                    : (root.zh ? "开始" : "Start");
+                primary: true;
+                min-height: 46px;
+                horizontal-stretch: 1;
+                clicked => { root.toggle-collect(); }
+            }
+            Button {
+                text: root.zh ? "重置显著运动" : "Rearm Sig Motion";
+                min-height: 46px;
+                enabled: root.running;
+                horizontal-stretch: 1;
+                clicked => { root.rearm-sig-motion(); }
+            }
+            Button {
+                text: root.zh ? "保存结果" : "Save Results";
+                min-height: 46px;
+                horizontal-stretch: 1;
+                clicked => { root.save-results(); }
+            }
+            Button {
+                text: root.zh ? "退出" : "Quit";
+                min-height: 46px;
+                clicked => { root.quit-app(); }
+            }
+            Button {
+                text: root.zh ? "EN" : "中文";
+                min-height: 46px;
+                min-width: 68px;
+                clicked => {
+                    root.zh = !root.zh;
+                    root.language-changed(root.zh);
+                }
+            }
+        }
+
+        Rectangle {
+            background: #ffffff;
+            border-radius: 8px;
+            border-width: 1px;
+            border-color: #cbd5e1;
+            min-height: 42px;
+            HorizontalBox {
+                padding: 10px;
+                Text {
+                    text: root.status-text;
+                    font-size: 14px;
+                    color: #1e293b;
+                    wrap: word-wrap;
+                }
+            }
+        }
+
+        ScrollView {
+            VerticalBox {
+                spacing: 10px;
+                for item in root.sensors: SensorCard {
+                    item: item;
+                }
+            }
+        }
+    }
+}

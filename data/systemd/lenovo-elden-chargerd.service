@@ -1,0 +1,15 @@
+[Unit]
+Description=Lenovo Elden bypass charging policy daemon
+ConditionPathExists=/sys/class/power_supply/battery/charge_behaviour
+After=systemd-logind.service
+
+[Service]
+Type=dbus
+BusName=org.lenovo.Elden.Charge1
+ExecStart=/usr/libexec/lenovo-elden-chargerd
+ExecStopPost=-/bin/sh -c 'test -w /sys/class/power_supply/battery/charge_behaviour && echo auto > /sys/class/power_supply/battery/charge_behaviour'
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

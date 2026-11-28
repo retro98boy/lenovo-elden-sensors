@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Lenovo Elden Sensor Test
+Comment=Test motion, light, proximity and virtual sensors
+Exec=lenovo-elden-sensor-test
+Icon=lenovo-elden-sensor-test
+Terminal=false
+Categories=Utility;

@@ -1,0 +1,28 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/lenovo-elden-common",
+    "crates/lenovo-elden-chargerd",
+    "crates/lenovo-elden-charge-control",
+    "crates/lenovo-elden-sensor-test",
+]
+
+[workspace.package]
+version = "0.5.0"
+edition = "2021"
+rust-version = "1.85"
+license = "GPL-3.0-or-later"
+
+[workspace.dependencies]
+lenovo-elden-common = { path = "crates/lenovo-elden-common" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "signal", "sync"] }
+zbus = "5"
+libc = "0.2"
+slint = { version = "~1.13", default-features = false, features = ["compat-1-2", "backend-winit", "renderer-femtovg", "renderer-software", "std"] }
+slint-build = "~1.13"
+
+[patch.crates-io]
+winit = { path = "target/winit" }

@@ -1,0 +1,4 @@
+usr/libexec/lenovo-elden-chargerd
+usr/lib/systemd/system/lenovo-elden-chargerd.service
+usr/share/dbus-1/system.d/org.lenovo.Elden.Charge1.conf
+usr/share/polkit-1/actions/org.lenovo.elden.charge.policy

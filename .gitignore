@@ -2,3 +2,16 @@
 /dist/
 /work/
 *.deb
+/rust/target/
+/debian/stage/
+/debian/build-stage/
+/debian/tmp/
+/debian/.debhelper/
+/debian/debhelper-build-stamp
+/debian/files
+/debian/*.substvars
+/debian/*.debhelper
+/debian/*.debhelper.log
+/debian/lenovo-elden-sensors/
+/debian/lenovo-elden-charge/
+/debian/lenovo-elden-tools/

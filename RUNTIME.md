@@ -16,7 +16,7 @@ tar -xzf runtime.tar.gz -C vendor/runtime
 `vendor/fallback-registry/` is the existing read-only persist extraction from the development tablet.
 It comes from `/sensors/registry`, not the mutable Linux DSP working state.
 It is a last resort, not device-specific calibration for other tablets.
-Accuracy is not guaranteed. Armbian logs a warning on every fallback boot.
+Accuracy is not guaranteed. `lenovo-elden-sensors-init` logs a warning on every fallback boot.
 No complete persist image is included. Redistribution rights require separate review.
 
 `vendor/runtime.sha256` and `vendor/fallback-registry.sha256` record the imported files.

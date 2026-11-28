@@ -1,30 +1,29 @@
-# Lenovo Elden sensors
+# Lenovo Elden sensors and utilities
 
-Private sensor support for Lenovo Y700 Gen4. No services are installed by this package.
-The distribution supplies service definitions and initialization scripts separately.
+Sensor support, bypass charging daemon, and graphical utilities for Lenovo Y700 Gen4 (`lenovo,elden`).
 Hardware validation currently covers Lenovo Elden only.
 
 ## Debian Trixie arm64
 
-Install build dependencies:
+This repository builds three Debian `trixie` (`arm64`) binary packages from `debian/`:
+
+- `lenovo-elden-sensors`: C input/virtual bridges, private `hexagonrpc`/`libssc`/`iio-sensor-proxy`, vendor runtime data, systemd units, udev rules, and `iio-sensor-proxy` drop-in.
+- `lenovo-elden-charge`: Rust bypass charging policy daemon (`lenovo-elden-chargerd`), D-Bus system policy (`org.lenovo.Elden.Charge1`), polkit policy, and systemd service. Supports `Auto`, `Hold`, and `Threshold` modes with a hardcoded 20% safety floor via `/sys/class/power_supply/battery/charge_behaviour`.
+- `lenovo-elden-tools`: Two pure-Wayland Rust + Slint bilingual desktop applications (`lenovo-elden-charge-control` and `lenovo-elden-sensor-test`) with desktop entries and icons.
+
+Install build dependencies and build the packages:
 
 ```sh
-sudo apt install build-essential git cmake meson ninja-build pkg-config ca-certificates \
-  protobuf-c-compiler protobuf-compiler libprotobuf-c-dev libglib2.0-dev \
-  libqmi-glib-dev libqrtr-glib-dev libgudev-1.0-dev libpolkit-gobject-1-dev \
-  python3-dev python3-protobuf python3-gi qrtr-tools
-bash scripts/build-deb.sh "$PWD/work"
+sudo apt install dpkg-dev build-essential fakeroot
+sudo apt build-dep -y .
+DEB_BUILD_OPTIONS="noddebs" dpkg-buildpackage -b -uc -us
 ```
 
-The script fetches immutable revisions from `sources.lock` and applies `patches/`.
-Set `SOURCE_MIRROR` to a directory containing Git repositories named `hexagonrpc`, `libssc` and `iio-sensor-proxy`, each containing its pinned commit, for offline source fetching. Relative paths are resolved from the directory where the script is invoked.
-It builds all components privately under `/usr/share/lenovo-elden-sensors`.
-The output includes a deb and corresponding upstream source archive.
+`debian/rules` fetches immutable revisions from `sources.lock`, applies `patches/`, prepares the Wayland touch CSD patch for `winit` (`scripts/prepare-winit-patch.sh`), builds all C/Meson/CMake and Rust components, and runs unit tests.
+Set `SOURCE_MIRROR` to a directory containing Git repositories named `hexagonrpc`, `libssc` and `iio-sensor-proxy`, each containing its pinned commit, for offline source fetching.
+All private sensor binaries and libraries are installed under `/usr/share/lenovo-elden-sensors`.
 System GLib, QMI, protobuf-c and libc remain dynamic dependencies.
-
-The package does not start daemons during installation.
-Consumers must set `LD_LIBRARY_PATH=/usr/share/lenovo-elden-sensors/lib` for private executables.
-The installed `lenovo-elden-sensors-virtual` wrapper sets this variable itself.
+The installed `lenovo-elden-sensors-virtual` wrapper sets `LD_LIBRARY_PATH=/usr/share/lenovo-elden-sensors/lib` itself.
 
 ## CMake
 
@@ -58,7 +57,8 @@ For native tests, enable `BUILD_TESTING` and run `ctest --test-dir build --outpu
 
 This section assumes the Linux executables, private libraries and vendor runtime resources are already installed.
 The examples use `/usr/share/lenovo-elden-sensors`; adapt paths for other distributions.
-Services and initialization policy belong to the distribution, not this package.
+The Debian `lenovo-elden-sensors` package installs the systemd units, `/usr/libexec/lenovo-elden-sensors-init`, udev rules, `iio-sensor-proxy` drop-in, and GNOME auto-brightness gschema override from `data/`.
+Non-Debian / CMake-only distributions (such as Buildroot/Batocera) supply equivalent service definitions and initialization separately.
 
 ### Prepare the runtime
 
@@ -85,7 +85,7 @@ Prefer calibration from the current device. Use the bundled fallback only when d
 Keep state across boots, record its origin separately and warn on every fallback boot.
 Never expose Android persist as writable DSP state.
 
-Armbian's `lenovo-elden-sensors-init` performs this preparation under `/var/lib/hexagonrpc`.
+`data/libexec/lenovo-elden-sensors-init` (installed to `/usr/libexec/lenovo-elden-sensors-init` by `lenovo-elden-sensors`) performs this preparation under `/var/lib/hexagonrpc`.
 Other distributions must provide equivalent initialization before starting the daemons.
 
 ### Startup order
@@ -124,11 +124,14 @@ Install udev configuration before starting consumers:
 - For iio-sensor-proxy, select `input-accel` for `Lenovo Y700 Gen4 Motion`, with the board's accelerometer mounting matrix.
 - Expose the Hall input separately. Decide explicitly whether `SW_LID` should trigger suspend or display actions.
 
-On Armbian, the services are `lenovo-elden-sensors-rpc.service`,
-`lenovo-elden-sensors-motion.service` and `lenovo-elden-sensors-hall.service`.
-`iio-sensor-proxy.service` keeps its distribution name for D-Bus activation.
-Its `lenovo-elden-sensors.conf` drop-in selects the private executable and libraries.
-Armbian inhibits logind lid actions; other systems must choose their own lid policy.
+The `lenovo-elden-sensors` package installs `lenovo-elden-sensors-init.service`,
+`lenovo-elden-sensors-rpc.service`, `lenovo-elden-sensors-motion.service`,
+`lenovo-elden-sensors-hall.service`, `81-lenovo-elden-sensors.rules`,
+`iio-sensor-proxy.service.d/lenovo-elden-sensors.conf`, and
+`99-lenovo-elden-auto-brightness.gschema.override`.
+`iio-sensor-proxy.service` keeps its distribution name for D-Bus activation;
+its drop-in selects the private executable and libraries.
+`lenovo-elden-sensors-hall.service` inhibits logind lid actions via `systemd-inhibit`; other systems must choose their own lid policy.
 
 ### Data flow
 
@@ -189,8 +192,8 @@ Gyroscope events use ABS_RX/RY/RZ at 1024 units/(rad/s).
 These event scales describe the current bridge interface, not a guarantee that
 generic evdev motion consumers interpret its resolution metadata correctly.
 Validate units and axis mappings before using it with an emulator.
-Raw axes remain unchanged; Armbian supplies the accelerometer mount matrix through udev for iio-sensor-proxy.
-`ssc-input hall` exposes SW_LID. Armbian controls the lid policy separately.
+Raw axes remain unchanged; `data/udev/81-lenovo-elden-sensors.rules` supplies the accelerometer mount matrix for `iio-sensor-proxy` and `TAG+="uaccess"` permissions for motion and hall input devices.
+`ssc-input hall` exposes `SW_LID`; `lenovo-elden-sensors-hall.service` inhibits logind lid actions (non-Debian CMake builds supply their own udev and lid policy).
 
 `ssc-virtual --sensor all --timeout 30` emits newline-delimited JSON.
 Gravity reports include gravity XYZ and linear acceleration XYZ, in m/s².
@@ -201,12 +204,32 @@ Step counts are subscription results, not a persistent daily total.
 Protocol reference: Qualcomm sensinghub, commit `35cb7c99fd50fc0eb871988a10803266cb8e2889`, `apis/proto/`.
 The Lenovo Elden step-detection interface uses event ID 1029 with an empty payload.
 
+## Bypass charging (`lenovo-elden-charge`)
+
+The `lenovo-elden-charge` package runs `/usr/libexec/lenovo-elden-chargerd` (`lenovo-elden-chargerd.service`) to manage `/sys/class/power_supply/battery/charge_behaviour`.
+
+- **Modes**: `auto` (normal charging), `hold` (bypass charging immediately), and `threshold` (hysteresis using `start_threshold` and `end_threshold`, defaulting to `70%` and `80%`).
+- **Safety floor**: `SAFETY_MIN_PERCENT = 20` is hardcoded; charging is always restored to `auto` at or below `20%` battery or when the adapter is unplugged.
+- **Configuration**: persisted atomically at `/etc/lenovo-elden-charge/config.toml`.
+- **D-Bus & polkit**: exposes system D-Bus interface `org.lenovo.Elden.Charge1` at `/org/lenovo/Elden/Charge1`. `SetPolicy(mode, start, end)` is authorized via polkit action `org.lenovo.elden.charge.configure`.
+- **Suspend & stop safety**: holds a `systemd-logind` `sleep` delay inhibitor to restore `charge_behaviour=auto` before suspend, and `ExecStopPost` restores `auto` on service stop.
+
+See [`docs/charge-sysfs.md`](docs/charge-sysfs.md) for hardware sysfs verification details.
+
+## Graphical utilities (`lenovo-elden-tools`)
+
+The `lenovo-elden-tools` package installs two pure-Wayland Rust + Slint applications (English default with an in-app English/Chinese toggle), with `.desktop` entries and Adwaita-style SVG icons under `data/`:
+
+- `lenovo-elden-charge-control`: displays live battery/adapter voltage, current, power, and bypass status, and configures charging mode and thresholds via `org.lenovo.Elden.Charge1`.
+- `lenovo-elden-sensor-test`: monitors live readings from evdev (`motion` / `hall`), `net.hadess.SensorProxy`, and `lenovo-elden-sensors-virtual`, with significant-motion rearm and JSONL/summary export to `~/lenovo-elden-sensor-tests/<timestamp>/`.
+
+`scripts/prepare-winit-patch.sh` applies `patches/winit-wayland-touch-csd.patch` to `winit 0.30.13` so Wayland touch events on client-side decoration titlebars work natively.
+
 ## Release
 
-The workflow builds in Debian Trixie on an ARM64 runner.
-The source archive contains patched upstream trees and the patches used to produce them.
+The workflow builds in Debian Trixie on an ARM64 runner and produces the three `.deb` packages plus `SHA256SUMS`.
 Manual runs upload artifacts. A pushed `v*` tag also publishes release assets.
-The tag must match `v` followed by the version in `packaging/control`.
+The tag must match `v` followed by the version in `debian/changelog` (`dpkg-parsechangelog -S Version`).
 Review proprietary runtime redistribution rights before publishing a tag.
-Runtime data licensing is separate from the GPL-3.0-or-later C sources.
-See `RUNTIME.md` for provenance. Armbian downloads the deb from a specified release version.
+Runtime data licensing is separate from the GPL-3.0-or-later sources.
+See `RUNTIME.md` for provenance.

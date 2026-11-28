@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Lenovo Elden Charge Control
+Comment=Bypass charging policy and live power status
+Exec=lenovo-elden-charge-control
+Icon=lenovo-elden-charge-control
+Terminal=false
+Categories=Settings;HardwareSettings;

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="bg-green" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#33d17a"/>
+      <stop offset="100%" stop-color="#26a269"/>
+    </linearGradient>
+    <linearGradient id="badge-amber" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f8e45c"/>
+      <stop offset="100%" stop-color="#e5a50a"/>
+    </linearGradient>
+  </defs>
+
+  <!-- GNOME Adwaita bottom 3D extrusion -->
+  <rect x="12" y="18" width="104" height="96" rx="16" fill="#1b7a4b"/>
+  <!-- Main rounded tile -->
+  <rect x="12" y="14" width="104" height="96" rx="16" fill="url(#bg-green)"/>
+  <!-- Subtle top inner highlight -->
+  <rect x="13" y="15" width="102" height="94" rx="15" fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="2"/>
+
+  <!-- Battery body outline -->
+  <rect x="26" y="42" width="68" height="40" rx="8" fill="none" stroke="#ffffff" stroke-width="6"/>
+  <!-- Battery terminal cap -->
+  <rect x="96" y="54" width="6" height="16" rx="3" fill="#ffffff"/>
+  <!-- Two charge bars (~75% threshold) -->
+  <rect x="35" y="50" width="14" height="24" rx="3" fill="#ffffff"/>
+  <rect x="53" y="50" width="14" height="24" rx="3" fill="#ffffff"/>
+
+  <!-- Bypass amber badge (bottom-right) -->
+  <circle cx="94" cy="90" r="21" fill="#1b7a4b" opacity="0.35"/>
+  <circle cx="94" cy="88" r="20" fill="url(#badge-amber)" stroke="#ffffff" stroke-width="3"/>
+  <!-- Crisp lightning bolt -->
+  <polygon points="96,75 85,90 93,90 91,101 103,86 95,86" fill="#1e293b"/>
+</svg>

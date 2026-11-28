@@ -1,0 +1,71 @@
+Source: lenovo-elden-sensors
+Section: utils
+Priority: optional
+Maintainer: Lenovo Elden Maintainers <lenovo-elden@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13),
+ ca-certificates,
+ cargo (>= 1.85),
+ cmake,
+ curl,
+ git,
+ libegl-dev,
+ libfontconfig-dev,
+ libgl-dev,
+ libglib2.0-dev,
+ libgudev-1.0-dev,
+ libpolkit-gobject-1-dev,
+ libprotobuf-c-dev,
+ libqmi-glib-dev,
+ libqrtr-glib-dev,
+ libwayland-dev,
+ libxkbcommon-dev,
+ meson (>= 1.4.0),
+ ninja-build,
+ pkgconf,
+ protobuf-c-compiler,
+ protobuf-compiler,
+ python3-dev,
+ python3-gi,
+ python3-protobuf,
+ qrtr-tools,
+ rustc (>= 1.85)
+Standards-Version: 4.7.0
+
+Package: lenovo-elden-sensors
+Architecture: arm64
+Replaces: armbian-bsp-cli-lenovo-y700-gen4-edge,
+ armbian-bsp-cli-lenovo-y700-gen4-edge-grub,
+ armbian-bsp-cli-lenovo-y700-gen4-edge-abl
+Depends: ${shlibs:Depends},
+ ${misc:Depends},
+ e2fsprogs,
+ iio-sensor-proxy,
+ qrtr-tools
+Description: Lenovo Elden SSC sensor support
+ Includes private libraries, bridge tools, vendor runtime data,
+ systemd services, udev rules, and iio-sensor-proxy drop-in.
+
+Package: lenovo-elden-charge
+Architecture: arm64
+Depends: ${shlibs:Depends},
+ ${misc:Depends},
+ dbus,
+ polkitd | policykit-1
+Description: Lenovo Elden bypass charging policy daemon
+ Runs lenovo-elden-chargerd to enforce user charging policies (Auto, Hold,
+ Threshold with hardcoded 20% safety floor) via charge_behaviour sysfs.
+
+Package: lenovo-elden-tools
+Architecture: arm64
+Depends: ${shlibs:Depends},
+ ${misc:Depends},
+ libegl1,
+ libfontconfig1,
+ libwayland-client0,
+ libxkbcommon0
+Recommends: fonts-noto-cjk,
+ lenovo-elden-sensors,
+ lenovo-elden-charge
+Description: Lenovo Elden graphical utilities
+ Provides Rust + Slint apps for bypass charging control
+ (lenovo-elden-charge-control) and sensor testing (lenovo-elden-sensor-test).

@@ -1,0 +1,15 @@
+[package]
+name = "lenovo-elden-charge-control"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+lenovo-elden-common.workspace = true
+slint.workspace = true
+tokio.workspace = true
+zbus.workspace = true
+
+[build-dependencies]
+slint-build.workspace = true

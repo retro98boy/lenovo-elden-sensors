@@ -1,0 +1,10 @@
+usr/share/lenovo-elden-sensors
+usr/bin/lenovo-elden-sensors-virtual
+usr/libexec/lenovo-elden-sensors-init
+usr/lib/systemd/system/lenovo-elden-sensors-init.service
+usr/lib/systemd/system/lenovo-elden-sensors-rpc.service
+usr/lib/systemd/system/lenovo-elden-sensors-motion.service
+usr/lib/systemd/system/lenovo-elden-sensors-hall.service
+usr/lib/udev/rules.d/81-lenovo-elden-sensors.rules
+etc/systemd/system/iio-sensor-proxy.service.d/lenovo-elden-sensors.conf
+usr/share/glib-2.0/schemas/99-lenovo-elden-auto-brightness.gschema.override

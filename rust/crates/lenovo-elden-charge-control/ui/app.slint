@@ -1,0 +1,321 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import { Button, Slider, VerticalBox, HorizontalBox, ScrollView } from "std-widgets.slint";
+
+component ModeButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> selected;
+    callback clicked;
+
+    height: 48px;
+    border-radius: 10px;
+    background: root.selected ? #123450 : #e2e8f0;
+    border-width: 1px;
+    border-color: root.selected ? #123450 : #cbd5e1;
+
+    Text {
+        text: root.label;
+        color: root.selected ? #ffffff : #1e293b;
+        font-size: 16px;
+        font-weight: 700;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+component StatTile inherits Rectangle {
+    in property <string> label;
+    in property <string> value;
+    in property <color> value-color: #0f172a;
+
+    border-radius: 10px;
+    background: #f8fafc;
+    border-width: 1px;
+    border-color: #e2e8f0;
+    min-height: 74px;
+
+    VerticalBox {
+        padding: 12px;
+        spacing: 4px;
+        Text {
+            text: root.label;
+            color: #64748b;
+            font-size: 13px;
+        }
+        Text {
+            text: root.value;
+            color: root.value-color;
+            font-size: 20px;
+            font-weight: 700;
+        }
+    }
+}
+
+export component AppWindow inherits Window {
+    title: "Lenovo Elden Charge Control";
+    preferred-width: 720px;
+    preferred-height: 760px;
+    background: #eef2f6;
+
+    in-out property <bool> zh: false;
+    in-out property <bool> daemon-online: false;
+    in-out property <int> battery-percent: -1;
+    in-out property <string> charge-status: "Unknown";
+    in-out property <bool> adapter-online: false;
+    in-out property <bool> bypass-active: false;
+    in-out property <string> voltage-text: "-- V";
+    in-out property <string> current-text: "-- A";
+    in-out property <string> power-text: "-- W";
+    in-out property <string> banner-text: "Connecting to lenovo-elden-chargerd...";
+
+    in-out property <string> selected-mode: "auto";
+    in-out property <float> start-threshold: 70;
+    in-out property <float> end-threshold: 80;
+    in-out property <string> feedback-text: "";
+
+    callback apply-policy(string, int, int);
+    callback refresh-now();
+    callback language-changed(bool);
+
+    ScrollView {
+        VerticalBox {
+            padding: 18px;
+            spacing: 14px;
+
+            HorizontalBox {
+                spacing: 10px;
+                Text {
+                    text: root.zh ? "旁路供电与电源状态" : "Bypass Charging & Power Status";
+                    font-size: 24px;
+                    font-weight: 700;
+                    color: #123450;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+                Button {
+                    text: root.zh ? "EN" : "中文";
+                    min-height: 40px;
+                    min-width: 68px;
+                    clicked => {
+                        root.zh = !root.zh;
+                        root.language-changed(root.zh);
+                    }
+                }
+            }
+
+            Rectangle {
+                border-radius: 10px;
+                background: root.daemon-online ? (root.bypass-active ? #dcfce7 : #e0f2fe) : #fee2e2;
+                border-width: 1px;
+                border-color: root.daemon-online ? (root.bypass-active ? #86efac : #bae6fd) : #fca5a5;
+                min-height: 46px;
+
+                HorizontalBox {
+                    padding: 12px;
+                    spacing: 10px;
+                    Text {
+                        text: root.banner-text;
+                        color: root.daemon-online ? #0f172a : #991b1b;
+                        font-size: 15px;
+                        font-weight: 600;
+                        wrap: word-wrap;
+                        horizontal-stretch: 1;
+                    }
+                    Button {
+                        text: root.zh ? "刷新" : "Refresh";
+                        min-height: 38px;
+                        clicked => { root.refresh-now(); }
+                    }
+                }
+            }
+
+            // Status Card
+            Rectangle {
+                background: #ffffff;
+                border-radius: 12px;
+                VerticalBox {
+                    padding: 16px;
+                    spacing: 12px;
+
+                    Text {
+                        text: root.zh ? "实时电源状态" : "Live Power Status";
+                        font-size: 18px;
+                        font-weight: 700;
+                        color: #123450;
+                    }
+
+                    HorizontalBox {
+                        spacing: 10px;
+                        StatTile {
+                            horizontal-stretch: 1;
+                            label: root.zh ? "电量" : "Battery";
+                            value: root.battery-percent >= 0 ? root.battery-percent + "%" : "--%";
+                        }
+                        StatTile {
+                            horizontal-stretch: 1;
+                            label: root.zh ? "状态" : "Status";
+                            value: root.charge-status;
+                        }
+                        StatTile {
+                            horizontal-stretch: 1;
+                            label: root.zh ? "旁路供电" : "Bypass";
+                            value: root.bypass-active ? (root.zh ? "已开启" : "ACTIVE") : (root.zh ? "关闭" : "OFF");
+                            value-color: root.bypass-active ? #15803d : #475569;
+                        }
+                    }
+
+                    HorizontalBox {
+                        spacing: 10px;
+                        StatTile {
+                            horizontal-stretch: 1;
+                            label: root.zh ? "电源适配器" : "Adapter";
+                            value: root.adapter-online ? (root.zh ? "已连接" : "Online") : (root.zh ? "未连接" : "Offline");
+                            value-color: root.adapter-online ? #15803d : #64748b;
+                        }
+                        StatTile {
+                            horizontal-stretch: 1;
+                            label: root.zh ? "电压" : "Voltage";
+                            value: root.voltage-text;
+                        }
+                        StatTile {
+                            horizontal-stretch: 1;
+                            label: root.zh ? "电流" : "Current";
+                            value: root.current-text;
+                        }
+                        StatTile {
+                            horizontal-stretch: 1;
+                            label: root.zh ? "功率" : "Power";
+                            value: root.power-text;
+                        }
+                    }
+                }
+            }
+
+            // Policy Card
+            Rectangle {
+                background: #ffffff;
+                border-radius: 12px;
+                VerticalBox {
+                    padding: 16px;
+                    spacing: 14px;
+
+                    Text {
+                        text: root.zh ? "充电策略" : "Charging Policy";
+                        font-size: 18px;
+                        font-weight: 700;
+                        color: #123450;
+                    }
+
+                    HorizontalBox {
+                        spacing: 10px;
+                        ModeButton {
+                            horizontal-stretch: 1;
+                            label: root.zh ? "自动（正常充电）" : "Auto (Normal)";
+                            selected: root.selected-mode == "auto";
+                            clicked => { root.selected-mode = "auto"; }
+                        }
+                        ModeButton {
+                            horizontal-stretch: 1;
+                            label: root.zh ? "保持（立即旁路）" : "Hold (Bypass Now)";
+                            selected: root.selected-mode == "hold";
+                            clicked => { root.selected-mode = "hold"; }
+                        }
+                        ModeButton {
+                            horizontal-stretch: 1;
+                            label: root.zh ? "阈值控制" : "Threshold";
+                            selected: root.selected-mode == "threshold";
+                            clicked => { root.selected-mode = "threshold"; }
+                        }
+                    }
+
+                    VerticalBox {
+                        spacing: 6px;
+                        HorizontalBox {
+                            Text {
+                                text: root.zh
+                                    ? "开始充电阈值（≤ 此电量恢复充电）：" + Math.round(root.start-threshold) + "%"
+                                    : "Start Charging Threshold (Resume below/at): " + Math.round(root.start-threshold) + "%";
+                                font-size: 15px;
+                                color: #1e293b;
+                                horizontal-stretch: 1;
+                            }
+                        }
+                        Slider {
+                            minimum: 21;
+                            maximum: 99;
+                            value <=> root.start-threshold;
+                            enabled: root.selected-mode == "threshold";
+                            changed(val) => {
+                                if (Math.round(val) >= Math.round(root.end-threshold)) {
+                                    root.end-threshold = min(100, Math.round(val) + 1);
+                                }
+                            }
+                        }
+                    }
+
+                    VerticalBox {
+                        spacing: 6px;
+                        HorizontalBox {
+                            Text {
+                                text: root.zh
+                                    ? "停止充电阈值（≥ 此电量开启旁路）：" + Math.round(root.end-threshold) + "%"
+                                    : "Stop Charging Threshold (Bypass at/above): " + Math.round(root.end-threshold) + "%";
+                                font-size: 15px;
+                                color: #1e293b;
+                                horizontal-stretch: 1;
+                            }
+                        }
+                        Slider {
+                            minimum: 22;
+                            maximum: 100;
+                            value <=> root.end-threshold;
+                            enabled: root.selected-mode == "threshold";
+                            changed(val) => {
+                                if (Math.round(val) <= Math.round(root.start-threshold)) {
+                                    root.start-threshold = max(21, Math.round(val) - 1);
+                                }
+                            }
+                        }
+                    }
+
+                    Text {
+                        text: root.zh
+                            ? "安全底线：20%（固定不可修改）。电量 ≤ 20% 或未接电源时始终允许正常充电。"
+                            : "Safety floor: 20% (fixed). Charging is always allowed at or below 20% or when unplugged.";
+                        font-size: 13px;
+                        color: #64748b;
+                        wrap: word-wrap;
+                    }
+
+                    HorizontalBox {
+                        spacing: 12px;
+                        Button {
+                            text: root.zh ? "应用策略" : "Apply Policy";
+                            primary: true;
+                            min-height: 48px;
+                            enabled: root.daemon-online;
+                            clicked => {
+                                root.apply-policy(
+                                    root.selected-mode,
+                                    Math.round(root.start-threshold),
+                                    Math.round(root.end-threshold)
+                                );
+                            }
+                        }
+                        Text {
+                            text: root.feedback-text;
+                            font-size: 14px;
+                            color: #334155;
+                            vertical-alignment: center;
+                            wrap: word-wrap;
+                            horizontal-stretch: 1;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

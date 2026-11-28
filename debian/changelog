@@ -1,0 +1,9 @@
+lenovo-elden-sensors (0.5.0) trixie; urgency=medium
+
+  * Standardize Debian trixie packaging and split into three binary packages.
+  * Add lenovo-elden-chargerd bypass charging daemon with D-Bus and polkit.
+  * Add Rust + Slint apps: lenovo-elden-charge-control and
+    lenovo-elden-sensor-test.
+  * Migrate systemd units, udev rules, iio-sensor-proxy drop-in, and init.
+
+ -- Lenovo Elden Maintainers <lenovo-elden@users.noreply.github.com>  Sat, 28 Nov 2026 17:40:00 +0800
