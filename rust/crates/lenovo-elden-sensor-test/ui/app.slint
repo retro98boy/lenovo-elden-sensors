@@ -58,12 +58,15 @@ export component AppWindow inherits Window {
     in-out property <bool> running: false;
     in-out property <string> status-text: "Press Start. Report counts do not mean a test passed.";
     in-out property <[SensorCardData]> sensors: [];
+    in property <string> app-version: "";
+    in property <string> releases-url: "https://github.com/retro98boy/lenovo-elden-sensors/releases";
 
     callback toggle-collect();
     callback rearm-sig-motion();
     callback save-results();
     callback quit-app();
     callback language-changed(bool);
+    callback open-releases();
 
     VerticalBox {
         padding: 14px;
@@ -131,6 +134,33 @@ export component AppWindow inherits Window {
                 spacing: 10px;
                 for item in root.sensors: SensorCard {
                     item: item;
+                }
+            }
+        }
+
+        Rectangle {
+            background: #f8fafc;
+            border-radius: 8px;
+            border-width: 1px;
+            border-color: #cbd5e1;
+            HorizontalBox {
+                padding: 10px;
+                spacing: 10px;
+                Text {
+                    text: (root.zh ? "更新与发布页" : "Releases")
+                        + (root.app-version != "" ? " (v" + root.app-version + ")" : "")
+                        + (root.zh ? "：" : ": ")
+                        + root.releases-url;
+                    font-size: 13px;
+                    color: #334155;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                    horizontal-stretch: 1;
+                }
+                Button {
+                    text: root.zh ? "打开发布页" : "Open Releases";
+                    min-height: 34px;
+                    clicked => { root.open-releases(); }
                 }
             }
         }

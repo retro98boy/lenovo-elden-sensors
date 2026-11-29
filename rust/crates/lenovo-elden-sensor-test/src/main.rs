@@ -5,8 +5,11 @@ use collector::{CollectorHandle, SENSORS};
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
+use std::process::Command;
 use std::rc::Rc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+const RELEASES_URL: &str = "https://github.com/retro98boy/lenovo-elden-sensors/releases";
 
 slint::include_modules!();
 
@@ -76,6 +79,11 @@ fn refresh_model(model: &VecModel<SensorCardData>, handle: Option<&CollectorHand
 
 fn main() -> Result<(), slint::PlatformError> {
     let app = AppWindow::new()?;
+    app.set_app_version(env!("CARGO_PKG_VERSION").into());
+    app.set_releases_url(RELEASES_URL.into());
+    app.on_open_releases(move || {
+        let _ = Command::new("xdg-open").arg(RELEASES_URL).spawn();
+    });
     let active: Rc<RefCell<Option<CollectorHandle>>> = Rc::new(RefCell::new(None));
     let zh_state = Rc::new(Cell::new(false));
     let model = Rc::new(VecModel::from(build_cards(None, false)));

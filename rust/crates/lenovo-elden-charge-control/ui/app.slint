@@ -75,10 +75,13 @@ export component AppWindow inherits Window {
     in-out property <float> start-threshold: 70;
     in-out property <float> end-threshold: 80;
     in-out property <string> feedback-text: "";
+    in property <string> app-version: "";
+    in property <string> releases-url: "https://github.com/retro98boy/lenovo-elden-sensors/releases";
 
     callback apply-policy(string, int, int);
     callback refresh-now();
     callback language-changed(bool);
+    callback open-releases();
 
     ScrollView {
         VerticalBox {
@@ -313,6 +316,34 @@ export component AppWindow inherits Window {
                             wrap: word-wrap;
                             horizontal-stretch: 1;
                         }
+                    }
+                }
+            }
+
+            // Releases footer
+            Rectangle {
+                background: #f8fafc;
+                border-radius: 10px;
+                border-width: 1px;
+                border-color: #cbd5e1;
+                HorizontalBox {
+                    padding: 12px;
+                    spacing: 10px;
+                    Text {
+                        text: (root.zh ? "更新与发布页" : "Releases")
+                            + (root.app-version != "" ? " (v" + root.app-version + ")" : "")
+                            + (root.zh ? "：" : ": ")
+                            + root.releases-url;
+                        font-size: 13px;
+                        color: #334155;
+                        vertical-alignment: center;
+                        wrap: word-wrap;
+                        horizontal-stretch: 1;
+                    }
+                    Button {
+                        text: root.zh ? "打开发布页" : "Open Releases";
+                        min-height: 36px;
+                        clicked => { root.open-releases(); }
                     }
                 }
             }

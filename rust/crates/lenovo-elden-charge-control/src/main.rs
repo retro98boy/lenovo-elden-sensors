@@ -2,10 +2,13 @@
 use lenovo_elden_common::config::SAFETY_MIN_PERCENT;
 use lenovo_elden_common::dbus::{BUS_NAME, INTERFACE_NAME, OBJECT_PATH};
 use slint::ComponentHandle;
+use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc};
 use std::time::Duration;
 use zbus::{Connection, Proxy};
+
+const RELEASES_URL: &str = "https://github.com/retro98boy/lenovo-elden-sensors/releases";
 
 slint::include_modules!();
 
@@ -287,8 +290,14 @@ fn spawn_dbus_worker(
 
 fn main() -> Result<(), slint::PlatformError> {
     let app = AppWindow::new()?;
+    app.set_app_version(env!("CARGO_PKG_VERSION").into());
+    app.set_releases_url(RELEASES_URL.into());
     let (tx, rx) = mpsc::channel::<UiCommand>();
     let zh_flag = Arc::new(AtomicBool::new(false));
+
+    app.on_open_releases(move || {
+        let _ = Command::new("xdg-open").arg(RELEASES_URL).spawn();
+    });
 
     let tx_apply = tx.clone();
     let weak_apply = app.as_weak();
