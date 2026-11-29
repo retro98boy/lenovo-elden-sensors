@@ -1,6 +1,6 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: lenovo-elden-sensors
-Source: https://github.com/lenovo-elden/lenovo-elden-sensors
+Source: https://github.com/retro98boy/lenovo-elden-sensors
 
 Files: *
 Copyright: 2025-2026 Lenovo Elden contributors

@@ -1,4 +1,4 @@
-name: Trixie arm64 package
+name: Debian and Ubuntu arm64 packages
 on:
   workflow_dispatch:
   push:
@@ -8,7 +8,17 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04-arm
-    container: debian:trixie
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distro: trixie
+            image: debian:trixie
+          - distro: forky
+            image: debian:forky
+          - distro: resolute
+            image: ubuntu:26.04
+    container: ${{ matrix.image }}
     env:
       DEBIAN_FRONTEND: noninteractive
     steps:
@@ -20,21 +30,18 @@ jobs:
           apt-get build-dep -y .
       - name: Build packages
         run: |
-          version=$(dpkg-parsechangelog -S Version)
+          base_version=$(dpkg-parsechangelog -S Version | sed 's/~.*//')
           if [ "$GITHUB_REF_TYPE" = tag ]; then
-            test "$GITHUB_REF_NAME" = "v$version"
+            test "$GITHUB_REF_NAME" = "v$base_version"
           fi
+          bash scripts/set-deb-version.sh "${{ matrix.distro }}"
           mkdir -p work
           DEB_BUILD_OPTIONS="noddebs" dpkg-buildpackage -b -uc -us
           mv ../*.deb work/
-      - name: Checksums
-        run: cd work && sha256sum *.deb > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: lenovo-elden-sensors-trixie-arm64
-          path: |
-            work/*.deb
-            work/SHA256SUMS
+          name: lenovo-elden-sensors-${{ matrix.distro }}-arm64
+          path: work/*.deb
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: build
@@ -44,8 +51,11 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: lenovo-elden-sensors-trixie-arm64
+          pattern: lenovo-elden-sensors-*-arm64
+          merge-multiple: true
           path: artifacts
+      - name: Checksums
+        run: cd artifacts && sha256sum *.deb > SHA256SUMS
       - run: gh release create "$GITHUB_REF_NAME" artifacts/* --repo "$GITHUB_REPOSITORY" --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}

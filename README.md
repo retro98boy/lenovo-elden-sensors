@@ -3,19 +3,20 @@
 Sensor support, bypass charging daemon, and graphical utilities for Lenovo Y700 Gen4 (`lenovo,elden`).
 Hardware validation currently covers Lenovo Elden only.
 
-## Debian Trixie arm64
+## Debian and Ubuntu arm64
 
-This repository builds three Debian `trixie` (`arm64`) binary packages from `debian/`:
+This repository builds three `arm64` binary packages from `debian/` for Debian `trixie`, Debian `forky`, and Ubuntu 26.04 (`resolute`):
 
 - `lenovo-elden-sensors`: C input/virtual bridges, private `hexagonrpc`/`libssc`/`iio-sensor-proxy`, vendor runtime data, systemd units, udev rules, and `iio-sensor-proxy` drop-in.
 - `lenovo-elden-charge`: Rust bypass charging policy daemon (`lenovo-elden-chargerd`), D-Bus system policy (`org.lenovo.Elden.Charge1`), polkit policy, and systemd service. Supports `Auto`, `Hold`, and `Threshold` modes with a hardcoded 20% safety floor via `/sys/class/power_supply/battery/charge_behaviour`.
 - `lenovo-elden-tools`: Two pure-Wayland Rust + Slint bilingual desktop applications (`lenovo-elden-charge-control` and `lenovo-elden-sensor-test`) with desktop entries and icons.
 
-Install build dependencies and build the packages:
+Install build dependencies and build the packages (optionally setting the `~<distro>` version suffix first):
 
 ```sh
 sudo apt install dpkg-dev build-essential fakeroot
 sudo apt build-dep -y .
+bash scripts/set-deb-version.sh trixie   # or forky / resolute
 DEB_BUILD_OPTIONS="noddebs" dpkg-buildpackage -b -uc -us
 ```
 
@@ -227,9 +228,9 @@ The `lenovo-elden-tools` package installs two pure-Wayland Rust + Slint applicat
 
 ## Release
 
-The workflow builds in Debian Trixie on an ARM64 runner and produces the three `.deb` packages plus `SHA256SUMS`.
-Manual runs upload artifacts. A pushed `v*` tag also publishes release assets.
-The tag must match `v` followed by the version in `debian/changelog` (`dpkg-parsechangelog -S Version`).
+The workflow builds in Debian `trixie`, Debian `forky`, and Ubuntu 26.04 (`resolute`) on ARM64 runners and produces `<base>~<distro>_arm64.deb` packages plus `SHA256SUMS`.
+Manual runs upload per-distro artifacts. A pushed `v*` tag also publishes release assets.
+The tag must match `v` followed by the base `x.y.z` version in `debian/changelog` (`dpkg-parsechangelog -S Version | sed 's/~.*//'`).
 Review proprietary runtime redistribution rights before publishing a tag.
 Runtime data licensing is separate from the GPL-3.0-or-later sources.
 See `RUNTIME.md` for provenance.
