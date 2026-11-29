@@ -17,7 +17,7 @@ jobs:
           - distro: forky
             image: debian:forky
           - distro: resolute
-            image: ubuntu:26.04
+            image: ubuntu:resolute
     container: ${{ matrix.image }}
     env:
       DEBIAN_FRONTEND: noninteractive

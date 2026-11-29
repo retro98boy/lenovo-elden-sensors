@@ -5,7 +5,7 @@ Hardware validation currently covers Lenovo Elden only.
 
 ## Debian and Ubuntu arm64
 
-This repository builds three `arm64` binary packages from `debian/` for Debian `trixie`, Debian `forky`, and Ubuntu 26.04 (`resolute`):
+This repository builds three `arm64` binary packages from `debian/` for Debian `trixie`, Debian `forky`, and Ubuntu `resolute`:
 
 - `lenovo-elden-sensors`: C input/virtual bridges, private `hexagonrpc`/`libssc`/`iio-sensor-proxy`, vendor runtime data, systemd units, udev rules, and `iio-sensor-proxy` drop-in.
 - `lenovo-elden-charge`: Rust bypass charging policy daemon (`lenovo-elden-chargerd`), D-Bus system policy (`org.lenovo.Elden.Charge1`), polkit policy, and systemd service. Supports `Auto`, `Hold`, and `Threshold` modes with a hardcoded 20% safety floor via `/sys/class/power_supply/battery/charge_behaviour`.
@@ -219,7 +219,7 @@ See [`docs/charge-sysfs.md`](docs/charge-sysfs.md) for hardware sysfs verificati
 
 ## Graphical utilities (`lenovo-elden-tools`)
 
-The `lenovo-elden-tools` package installs two pure-Wayland Rust + Slint applications (English default with an in-app English/Chinese toggle), with `.desktop` entries and Adwaita-style SVG icons under `data/`:
+The `lenovo-elden-tools` package installs two pure-Wayland Rust + Slint applications (English default with an in-app English/Chinese toggle), with `.desktop` entries and SVG icons under `data/`:
 
 - `lenovo-elden-charge-control`: displays live battery/adapter voltage, current, power, and bypass status, and configures charging mode and thresholds via `org.lenovo.Elden.Charge1`.
 - `lenovo-elden-sensor-test`: monitors live readings from evdev (`motion` / `hall`), `net.hadess.SensorProxy`, and `lenovo-elden-sensors-virtual`, with significant-motion rearm and JSONL/summary export to `~/lenovo-elden-sensor-tests/<timestamp>/`.
@@ -228,7 +228,7 @@ The `lenovo-elden-tools` package installs two pure-Wayland Rust + Slint applicat
 
 ## Release
 
-The workflow builds in Debian `trixie`, Debian `forky`, and Ubuntu 26.04 (`resolute`) on ARM64 runners and produces `<base>~<distro>_arm64.deb` packages plus `SHA256SUMS`.
+The workflow builds in Debian `trixie`, Debian `forky`, and Ubuntu `resolute` on ARM64 runners and produces `<base>~<distro>_arm64.deb` packages plus `SHA256SUMS`.
 Manual runs upload per-distro artifacts. A pushed `v*` tag also publishes release assets.
 The tag must match `v` followed by the base `x.y.z` version in `debian/changelog` (`dpkg-parsechangelog -S Version | sed 's/~.*//'`).
 Review proprietary runtime redistribution rights before publishing a tag.
