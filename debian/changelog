@@ -1,3 +1,11 @@
+lenovo-elden-sensors (0.5.1) trixie; urgency=medium
+
+  * Default Threshold mode to bypass when capacity is above start_threshold.
+  * Clarify charge control mode labels (Normal / Bypass Now / Threshold).
+  * Show project Releases URL and open button in both GUI apps.
+
+ -- Lenovo Elden Maintainers <lenovo-elden@users.noreply.github.com>  Mon, 30 Nov 2026 12:02:00 +0800
+
 lenovo-elden-sensors (0.5.0) trixie; urgency=medium
 
   * Standardize Debian trixie packaging and split into three binary packages.
