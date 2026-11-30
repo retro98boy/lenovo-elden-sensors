@@ -216,19 +216,19 @@ export component AppWindow inherits Window {
                         spacing: 10px;
                         ModeButton {
                             horizontal-stretch: 1;
-                            label: root.zh ? "自动（正常充电）" : "Auto (Normal)";
+                            label: root.zh ? "正常充电" : "Normal";
                             selected: root.selected-mode == "auto";
                             clicked => { root.selected-mode = "auto"; }
                         }
                         ModeButton {
                             horizontal-stretch: 1;
-                            label: root.zh ? "保持（立即旁路）" : "Hold (Bypass Now)";
+                            label: root.zh ? "立即旁路" : "Bypass Now";
                             selected: root.selected-mode == "hold";
                             clicked => { root.selected-mode = "hold"; }
                         }
                         ModeButton {
                             horizontal-stretch: 1;
-                            label: root.zh ? "阈值控制" : "Threshold";
+                            label: root.zh ? "阈值旁路" : "Threshold";
                             selected: root.selected-mode == "threshold";
                             clicked => { root.selected-mode = "threshold"; }
                         }

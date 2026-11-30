@@ -2,31 +2,76 @@
 use crate::config::{ChargeConfig, ChargeMode, SAFETY_MIN_PERCENT};
 use crate::sysfs::{ChargeBehaviour, PowerSnapshot};
 
+/// Result of evaluating the charging policy for one cycle.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PolicyDecision {
+    pub behaviour: ChargeBehaviour,
+    /// Whether `Threshold` mode is currently in an active charging cycle
+    /// (started at or below `start_threshold` and charging up to `end_threshold`).
+    pub threshold_charging: bool,
+}
+
 /// Evaluates the desired `charge_behaviour` given configuration, current power
-/// supply readings, and whether bypass was active in the previous cycle.
-pub fn evaluate(cfg: &ChargeConfig, snap: &PowerSnapshot, prev_bypass: bool) -> ChargeBehaviour {
+/// supply readings, and whether `Threshold` mode was in an active charging cycle.
+///
+/// In `Threshold` mode, charging only starts when `capacity <= start_threshold`
+/// (or at/below `SAFETY_MIN_PERCENT`) and continues until `capacity >= end_threshold`.
+/// Plugging in or switching to `Threshold` while `start_threshold < capacity < end_threshold`
+/// defaults to `InhibitCharge` (bypass) rather than starting a charge cycle.
+pub fn evaluate(
+    cfg: &ChargeConfig,
+    snap: &PowerSnapshot,
+    prev_threshold_charging: bool,
+) -> PolicyDecision {
     if !snap.adapter_online {
-        return ChargeBehaviour::Auto;
+        return PolicyDecision {
+            behaviour: ChargeBehaviour::Auto,
+            threshold_charging: false,
+        };
     }
     let Some(cap) = snap.capacity else {
-        return ChargeBehaviour::Auto;
+        return PolicyDecision {
+            behaviour: ChargeBehaviour::Auto,
+            threshold_charging: false,
+        };
     };
     if cap <= SAFETY_MIN_PERCENT {
-        return ChargeBehaviour::Auto;
+        return PolicyDecision {
+            behaviour: ChargeBehaviour::Auto,
+            threshold_charging: cfg.mode == ChargeMode::Threshold,
+        };
     }
 
     match cfg.mode {
-        ChargeMode::Auto => ChargeBehaviour::Auto,
-        ChargeMode::Hold => ChargeBehaviour::InhibitCharge,
+        ChargeMode::Auto => PolicyDecision {
+            behaviour: ChargeBehaviour::Auto,
+            threshold_charging: false,
+        },
+        ChargeMode::Hold => PolicyDecision {
+            behaviour: ChargeBehaviour::InhibitCharge,
+            threshold_charging: false,
+        },
         ChargeMode::Threshold => {
-            if cap >= cfg.end_threshold {
-                ChargeBehaviour::InhibitCharge
-            } else if cap <= cfg.start_threshold {
-                ChargeBehaviour::Auto
-            } else if prev_bypass {
-                ChargeBehaviour::InhibitCharge
+            if cap <= cfg.start_threshold {
+                PolicyDecision {
+                    behaviour: ChargeBehaviour::Auto,
+                    threshold_charging: true,
+                }
+            } else if cap >= cfg.end_threshold {
+                PolicyDecision {
+                    behaviour: ChargeBehaviour::InhibitCharge,
+                    threshold_charging: false,
+                }
+            } else if prev_threshold_charging {
+                PolicyDecision {
+                    behaviour: ChargeBehaviour::Auto,
+                    threshold_charging: true,
+                }
             } else {
-                ChargeBehaviour::Auto
+                PolicyDecision {
+                    behaviour: ChargeBehaviour::InhibitCharge,
+                    threshold_charging: false,
+                }
             }
         }
     }
@@ -58,17 +103,28 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(
-            evaluate(&hold, &snap(Some(20), true), true),
+            evaluate(&hold, &snap(Some(20), true), false).behaviour,
             ChargeBehaviour::Auto
         );
         assert_eq!(
-            evaluate(&hold, &snap(Some(10), true), true),
+            evaluate(&hold, &snap(Some(10), true), false).behaviour,
             ChargeBehaviour::Auto
         );
         assert_eq!(
-            evaluate(&hold, &snap(Some(21), true), false),
+            evaluate(&hold, &snap(Some(21), true), false).behaviour,
             ChargeBehaviour::InhibitCharge
         );
+
+        // In Threshold mode, hitting the safety floor enters a charging cycle
+        // so it charges smoothly up to end_threshold rather than stopping at 22%.
+        let thresh = ChargeConfig {
+            mode: ChargeMode::Threshold,
+            start_threshold: 21,
+            end_threshold: 80,
+        };
+        let d = evaluate(&thresh, &snap(Some(20), true), false);
+        assert_eq!(d.behaviour, ChargeBehaviour::Auto);
+        assert!(d.threshold_charging);
     }
 
     #[test]
@@ -79,11 +135,17 @@ mod tests {
         };
         assert_eq!(
             evaluate(&hold, &snap(Some(85), false), true),
-            ChargeBehaviour::Auto
+            PolicyDecision {
+                behaviour: ChargeBehaviour::Auto,
+                threshold_charging: false,
+            }
         );
         assert_eq!(
             evaluate(&hold, &snap(None, true), true),
-            ChargeBehaviour::Auto
+            PolicyDecision {
+                behaviour: ChargeBehaviour::Auto,
+                threshold_charging: false,
+            }
         );
     }
 
@@ -91,26 +153,49 @@ mod tests {
     fn threshold_hysteresis_transitions() {
         let cfg = ChargeConfig {
             mode: ChargeMode::Threshold,
-            start_threshold: 70,
+            start_threshold: 21,
             end_threshold: 80,
         };
-        // Rising toward end_threshold: stays Auto until 80
+        // Plugging in or switching to Threshold above start_threshold (e.g. 68%)
+        // defaults to InhibitCharge (bypass) until capacity drops to <= 21%.
+        assert_eq!(
+            evaluate(&cfg, &snap(Some(68), true), false),
+            PolicyDecision {
+                behaviour: ChargeBehaviour::InhibitCharge,
+                threshold_charging: false,
+            }
+        );
+        // Reaching <= start_threshold starts a charging cycle.
+        assert_eq!(
+            evaluate(&cfg, &snap(Some(21), true), false),
+            PolicyDecision {
+                behaviour: ChargeBehaviour::Auto,
+                threshold_charging: true,
+            }
+        );
+        // While in a charging cycle, stays Auto in (21..80).
+        assert_eq!(
+            evaluate(&cfg, &snap(Some(68), true), true),
+            PolicyDecision {
+                behaviour: ChargeBehaviour::Auto,
+                threshold_charging: true,
+            }
+        );
+        // Reaching >= end_threshold ends the charging cycle and enters bypass.
+        assert_eq!(
+            evaluate(&cfg, &snap(Some(80), true), true),
+            PolicyDecision {
+                behaviour: ChargeBehaviour::InhibitCharge,
+                threshold_charging: false,
+            }
+        );
+        // Dropping back below 80 stays in bypass until <= 21.
         assert_eq!(
             evaluate(&cfg, &snap(Some(75), true), false),
-            ChargeBehaviour::Auto
-        );
-        assert_eq!(
-            evaluate(&cfg, &snap(Some(80), true), false),
-            ChargeBehaviour::InhibitCharge
-        );
-        // Dropping from 80: stays InhibitCharge in (70..80), switches to Auto at 70
-        assert_eq!(
-            evaluate(&cfg, &snap(Some(75), true), true),
-            ChargeBehaviour::InhibitCharge
-        );
-        assert_eq!(
-            evaluate(&cfg, &snap(Some(70), true), true),
-            ChargeBehaviour::Auto
+            PolicyDecision {
+                behaviour: ChargeBehaviour::InhibitCharge,
+                threshold_charging: false,
+            }
         );
     }
 

@@ -48,14 +48,20 @@ fn localize_status(raw: &str, zh: bool) -> String {
 }
 
 fn localize_mode(mode: &str, zh: bool) -> &str {
-    if !zh {
-        return mode;
-    }
-    match mode {
-        "auto" => "自动",
-        "hold" => "保持旁路",
-        "threshold" => "阈值控制",
-        other => other,
+    if zh {
+        match mode {
+            "auto" => "正常充电",
+            "hold" => "立即旁路",
+            "threshold" => "阈值旁路",
+            other => other,
+        }
+    } else {
+        match mode {
+            "auto" => "Normal",
+            "hold" => "Bypass Now",
+            "threshold" => "Threshold",
+            other => other,
+        }
     }
 }
 
@@ -87,7 +93,7 @@ async fn read_snapshot(proxy: &Proxy<'_>, zh: bool) -> Result<SnapshotMsg, zbus:
     } else if zh {
         format!("后台服务在线（当前模式：{}）。", localize_mode(&mode, true))
     } else {
-        format!("Daemon online (mode: {mode}).")
+        format!("Daemon online (mode: {}).", localize_mode(&mode, false))
     };
 
     Ok(SnapshotMsg {

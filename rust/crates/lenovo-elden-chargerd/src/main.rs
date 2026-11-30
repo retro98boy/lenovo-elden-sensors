@@ -23,6 +23,7 @@ struct DaemonState {
     config_path: PathBuf,
     snapshot: PowerSnapshot,
     bypass_active: bool,
+    threshold_charging: bool,
     sleeping: bool,
     last_error: String,
 }
@@ -35,11 +36,13 @@ impl DaemonState {
 
         match psy.read_snapshot() {
             Ok(mut snap) => {
-                let desired = if self.sleeping {
-                    ChargeBehaviour::Auto
+                let (desired, next_charging) = if self.sleeping {
+                    (ChargeBehaviour::Auto, false)
                 } else {
-                    evaluate(&self.config, &snap, self.bypass_active)
+                    let decision = evaluate(&self.config, &snap, self.threshold_charging);
+                    (decision.behaviour, decision.threshold_charging)
                 };
+                self.threshold_charging = next_charging;
                 if snap.behaviour != Some(desired) {
                     if let Err(e) = psy.set_behaviour(desired) {
                         self.last_error = format!("write charge_behaviour={desired}: {e}");
@@ -64,6 +67,7 @@ impl DaemonState {
                 self.last_error = format!("read power_supply: {e}");
                 let _ = psy.set_behaviour(ChargeBehaviour::Auto);
                 self.bypass_active = false;
+                self.threshold_charging = false;
             }
         }
 
@@ -222,6 +226,7 @@ impl ChargeInterface {
                 .save_atomic(&st.config_path)
                 .map_err(fdo::Error::Failed)?;
             st.config = new_cfg;
+            st.threshold_charging = false;
             st.sync_and_apply(self.psy.as_ref());
         }
 
@@ -280,6 +285,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         config_path,
         snapshot: PowerSnapshot::default(),
         bypass_active: false,
+        threshold_charging: false,
         sleeping: false,
         last_error: String::new(),
     };
