@@ -2292,7 +2292,7 @@ checksum = "7a79a3332a6609480d7d0c9eab957bca6b455b91bb84e66d19f5ff66294b85b8"
 
 [[package]]
 name = "lenovo-elden-charge-control"
-version = "0.5.1"
+version = "0.5.2"
 dependencies = [
  "lenovo-elden-common",
  "slint",
@@ -2303,7 +2303,7 @@ dependencies = [
 
 [[package]]
 name = "lenovo-elden-chargerd"
-version = "0.5.1"
+version = "0.5.2"
 dependencies = [
  "lenovo-elden-common",
  "tokio",
@@ -2312,7 +2312,7 @@ dependencies = [
 
 [[package]]
 name = "lenovo-elden-common"
-version = "0.5.1"
+version = "0.5.2"
 dependencies = [
  "serde",
  "toml",
@@ -2320,7 +2320,7 @@ dependencies = [
 
 [[package]]
 name = "lenovo-elden-sensor-test"
-version = "0.5.1"
+version = "0.5.2"
 dependencies = [
  "libc",
  "serde",

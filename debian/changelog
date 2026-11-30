@@ -1,3 +1,9 @@
+lenovo-elden-sensors (0.5.2) trixie; urgency=medium
+
+  * Fix iio-sensor-proxy ClaimAccelerometer hang after udev change events.
+
+ -- Lenovo Elden Maintainers <lenovo-elden@users.noreply.github.com>  Mon, 30 Nov 2026 14:09:00 +0800
+
 lenovo-elden-sensors (0.5.1) trixie; urgency=medium
 
   * Default Threshold mode to bypass when capacity is above start_threshold.

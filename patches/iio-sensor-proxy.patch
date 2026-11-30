@@ -1,3 +1,37 @@
+diff --git a/src/drv-input-accel.c b/src/drv-input-accel.c
+index 246fb46..98e1b9a 100644
+--- a/src/drv-input-accel.c
++++ b/src/drv-input-accel.c
+@@ -26,7 +26,6 @@ typedef struct DrvData {
+ 	const char *dev_path;
+ 	AccelVec3 *mount_matrix;
+ 	AccelLocation location;
+-	gboolean sends_kevent;
+ } DrvData;
+ 
+ static void input_accel_set_polling (SensorDevice *sensor_device,
+@@ -174,12 +173,6 @@ uevent_received (GUdevClient *client,
+ 	if (g_strcmp0 (g_udev_device_get_sysfs_path (device), g_udev_device_get_sysfs_path (drv_data->parent)) != 0)
+ 		return;
+ 
+-	if (!drv_data->sends_kevent) {
+-		drv_data->sends_kevent = TRUE;
+-		g_debug ("Received kevent, let's stop polling for accelerometer data on %s", drv_data->dev_path);
+-		input_accel_set_polling (sensor_device, FALSE);
+-	}
+-
+ 	accelerometer_changed (sensor_device);
+ }
+ 
+@@ -241,7 +234,7 @@ input_accel_set_polling (SensorDevice *sensor_device,
+ 		drv_data->timeout_id = 0;
+ 	}
+ 
+-	if (state && !drv_data->sends_kevent) {
++	if (state) {
+ 		drv_data->timeout_id = g_timeout_add (700, read_accel_poll, sensor_device);
+ 		g_source_set_name_by_id (drv_data->timeout_id, "[input_accel_set_polling] read_accel_poll");
+ 
 diff --git a/src/iio-sensor-proxy.c b/src/iio-sensor-proxy.c
 index 9c7e8cd..6989b84 100644
 --- a/src/iio-sensor-proxy.c
